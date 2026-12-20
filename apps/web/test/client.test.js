@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClient, PendingAddition, ApiError, civilDate, nextDay, bucket, validateConfig } from '../src/client.js';
+import { createClient, PendingAddition, ApiError, civilDate, nextDay, bucket, validateConfig, serviceLinks } from '../src/client.js';
 import { fixture, alice, bob, family, headers } from '../../backend/test/fixtures.js';
 
 const storage = () => { const values = new Map(); return {getItem:k => values.get(k) ?? null, setItem:(k,v) => values.set(k,v), removeItem:k => values.delete(k)}; };
@@ -83,4 +83,23 @@ test('configuration rejects missing family and unsafe remote identity URLs', () 
     assert.throws(()=>validateConfig({familyId:family,auth:{url,realm:'test',clientId:'test'}}));
   }
   assert.equal(validateConfig({familyId:family,auth:{url:'http://localhost:8081',realm:'test',clientId:'test'}}).familyId,family);
+});
+
+test('optional service links keep only safe HTTPS entries', () => {
+  const auth = {url:'http://localhost:8081',realm:'test',clientId:'test'};
+  assert.deepEqual(validateConfig({familyId:family,auth}).services, []);
+  const services = serviceLinks([
+    {name:'Recettes', detail:'Menus de la semaine', url:'https://recettes.example.test/'},
+    {name:'Réserves', url:'https://reserves.example.test/stock'},
+    {name:'Non chiffré', url:'http://clair.example.test/'},
+    {name:'Identifiants', url:'https://user:pass@example.test/'},
+    {name:'Script', url:'javascript:alert(1)'},
+    {name:'', url:'https://vide.example.test/'},
+    {name:'x'.repeat(41), url:'https://long.example.test/'},
+    null,
+  ]);
+  assert.deepEqual(services.map(s => s.name), ['Recettes', 'Réserves']);
+  assert.equal(services[1].detail, '');
+  assert.equal(serviceLinks(Array.from({length:9}, (_, i) => ({name:'Outil '+i, url:'https://o.example.test/'+i}))).length, 6);
+  assert.equal(serviceLinks('nope').length, 0);
 });
