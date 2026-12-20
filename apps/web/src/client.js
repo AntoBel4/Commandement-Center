@@ -12,7 +12,23 @@ export function validateConfig(config) {
     throw new Error('La connexion doit utiliser une adresse HTTPS.');
   }
   if (!config.auth.realm || !config.auth.clientId) throw new Error('La connexion reste à configurer.');
-  return config;
+  return {...config, services: serviceLinks(config.services)};
+}
+
+// Liens facultatifs vers d'autres outils de la maison (ex. recettes, réserves).
+// Seules les adresses HTTPS sans identifiants sont gardées ; le reste est ignoré sans bloquer le portail.
+export function serviceLinks(services) {
+  if (!Array.isArray(services)) return [];
+  return services.flatMap(service => {
+    const name = typeof service?.name === 'string' ? service.name.trim() : '';
+    const detail = typeof service?.detail === 'string' ? service.detail.trim() : '';
+    if (!name || name.length > 40 || detail.length > 120) return [];
+    try {
+      const url = new URL(service.url);
+      if (url.protocol !== 'https:' || url.username || url.password) return [];
+      return [{name, detail, url: url.href}];
+    } catch { return []; }
+  }).slice(0, 6);
 }
 
 export function createClient({ auth, familyId, fetcher = fetch, timeout = 12000 }) {

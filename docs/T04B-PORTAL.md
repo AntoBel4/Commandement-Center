@@ -47,6 +47,15 @@ services:
 
 Nginx sert le portail et transmet `/api/` au service `api:3000` sur le réseau Compose. Le navigateur n’a plus de champs techniques pour modifier l’URL API, le foyer ou le serveur d’identité. Les réponses utilisent `Cache-Control: no-store`. Le fichier de configuration doit utiliser HTTPS pour l’identité, sauf sur localhost.
 
+Champ facultatif `services` : une liste d’au plus six liens vers d’autres outils de la maison, affichés dans Réglages sous « Nos autres outils ». Chaque entrée a un `name` (40 caractères au plus), un `detail` facultatif (120 au plus) et une `url` en HTTPS sans identifiants ; une entrée non conforme est ignorée sans bloquer le portail. Ces liens ouvrent un autre site : ils ne partagent ni jeton ni donnée du foyer. Exemple fictif :
+
+```json
+"services": [
+  {"name": "Recettes", "detail": "Menus de la semaine", "url": "https://recettes.example.test/"},
+  {"name": "Réserves", "detail": "Stocks et dates de péremption", "url": "https://reserves.example.test/"}
+]
+```
+
 Pour développer avec une API et un Keycloak locaux déjà préparés :
 
 ```sh
